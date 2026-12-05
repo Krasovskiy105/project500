@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренировка концентрации</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+margin:0;
+background:#101522;
+color:#f5f6fa;
+font-family:Arial,sans-serif;
+}
+
+.container{
+max-width:950px;
+margin:auto;
+padding:25px 18px 50px;
+}
+
+header{text-align:center;padding:35px 5px}
+
+h1{font-size:clamp(27px,6vw,43px)}
+
+.accent{color:#f5c542}
+
+header p,.muted{color:#aab2c5;line-height:1.6}
+
+.stats{
+display:flex;
+justify-content:center;
+gap:12px;
+flex-wrap:wrap;
+margin:25px 0 35px;
+}
+
+.stat,.card,.panel{
+background:#1b2435;
+border:1px solid #303c52;
+border-radius:16px;
+}
+
+.stat{padding:14px 25px;color:#aab2c5}
+
+.stat strong{
+display:block;
+color:white;
+font-size:23px;
+margin-top:5px;
+}
+
+.games{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+gap:17px;
+}
+
+.card{padding:23px;transition:.2s}
+
+.card:hover{border-color:#f5c542;transform:translateY(-3px)}
+
+.icon{font-size:38px}
+
+.card h2{font-size:21px}
+
+.card p{
+color:#aab2c5;
+line-height:1.5;
+min-height:65px;
+}
+
+button{
+border:0;
+border-radius:10px;
+padding:14px 18px;
+font-size:15px;
+font-weight:bold;
+cursor:pointer;
+}
+
+.primary{
+background:#f5c542;
+color:#151923;
+width:100%;
+}
+
+.primary:hover{background:#ffda70}
+
+.secondary{
+background:#303c52;
+color:white;
+}
+
+button:focus-visible{
+outline:3px solid white;
+outline-offset:3px;
+}
+
+.game,.result{display:none}
+
+.panel{
+padding:25px 18px;
+text-align:center;
+}
+
+.game-info{
+display:flex;
+justify-content:space-around;
+flex-wrap:wrap;
+gap:12px;
+margin:25px 0;
+}
+
+.game-info div{color:#aab2c5}
+
+.game-info strong{
+display:block;
+font-size:24px;
+color:#f5c542;
+margin-top:6px;
+}
+
+.progress{
+height:8px;
+background:#303c52;
+border-radius:10px;
+overflow:hidden;
+margin:20px 0;
+}
+
+.bar{
+height:100%;
+width:0%;
+background:#f5c542;
+transition:.2s;
+}
+
+.word{
+font-size:clamp(38px,10vw,65px);
+font-weight:bold;
+margin:40px 0;
+}
+
+.answers{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:12px;
+max-width:450px;
+margin:25px auto;
+}
+
+.answer{
+background:#303c52;
+color:white;
+min-height:55px;
+}
+
+.answer:hover{background:#46536d}
+
+.schulte,.search-grid{
+display:grid;
+grid-template-columns:repeat(5,minmax(0,1fr));
+gap:8px;
+max-width:410px;
+margin:25px auto;
+}
+
+.cell,.symbol{
+aspect-ratio:1;
+background:#303c52;
+color:white;
+font-size:clamp(17px,4vw,25px);
+padding:0;
+}
+
+.cell.done,.symbol.found{
+background:#24644d;
+color:#b4f4d0;
+}
+
+.cell.wrong,.symbol.wrong{
+background:#913b48;
+}
+
+.result{
+text-align:center;
+padding:35px 15px;
+}
+
+.result-score{
+font-size:55px;
+font-weight:bold;
+color:#f5c542;
+margin:20px;
+}
+
+.back{margin-top:20px;width:100%}
+
+@media(max-width:450px){
+.container{padding:12px}
+.panel{padding:20px 12px}
+.card p{min-height:auto}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+<h1>Проверь свою <span class="accent">концентрацию</span></h1>
+<p>Три игровых испытания для тренировки внимания и скорости реакции.</p>
+</header>
+
+<div class="stats" id="stats">
+<div class="stat">Пройдено игр<strong id="gamesCount">0</strong></div>
+<div class="stat">Лучший результат<strong id="bestScore">0</strong></div>
+</div>
+
+<section class="games" id="menu">
+
+<div class="card">
+<div class="icon">🎨 </div>
+<h2>Тест Струпа</h2>
+<p>Определяй цвет текста, игнорируя значение написанного слова.</p>
+<button class="primary" data-start="stroop">Начать игру</button>
+</div>
+
+<div class="card">
+<div class="icon">🔢 </div>
+<h2>Таблица Шульте</h2>
+<p>Находи числа от 1 до 25. Постарайся выполнить задание быстрее.</p>
+<button class="primary" data-start="schulte">Начать игру</button>
+</div>
+
+<div class="card">
+<div class="icon">🔍 </div>
+<h2>Визуальный поиск</h2>
+<p>Ищи определённые символы среди похожих. С каждым уровнем сложнее.</p>
+<button class="primary" data-start="search">Начать игру</button>
+</div>
+
+</section>
+
+<section class="game panel" id="game">
+
+<h2 id="gameTitle"></h2>
+<p class="muted" id="instruction"></p>
+15:33
+
+
+<div class="game-info">
+<div>Время<strong id="timer">0 с</strong></div>
+<div>Очки<strong id="points">0</strong></div>
+<div>Осталось<strong id="remaining">0</strong></div>
+</div>
+
+<div class="progress">
+<div class="bar" id="bar"></div>
+</div>
+
+<div id="playArea"></div>
+
+<button class="secondary back" id="backButton">В меню</button>
+
+</section>
+
+<section class="result" id="result">
+
+<h2>Испытание завершено!</h2>
+<div class="result-score" id="finalScore">0</div>
+<p class="muted" id="resultText"></p>
+
+<button class="primary" id="againButton">Пройти ещё раз</button>
+<button class="secondary back" id="homeButton">В главное меню</button>
+
+</section>
+
+</div>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const colors = [
+{name:"Красный",value:"#ff5252"},
+{name:"Синий",value:"#438fff"},
+{name:"Зелёный",value:"#40cf91"},
+{name:"Жёлтый",value:"#f5c542"}
+];
+
+let type = "";
+let score = 0;
+let errors = 0;
+let current = 0;
+let total = 0;
+let seconds = 0;
+let timer = null;
+let ended = false;
+let startTime = 0;
+let searchLevel = 1;
+let searchFound = 0;
+let searchTargets = 0;
+
+function shuffle(array){
+const result=[...array];
+
+for(let i=result.length-1;i>0;i--){
+const j=Math.floor(Math.random()*(i+1));
+[result[i],result[j]]=[result[j],result[i]];
+}
+
+return result;
+}
+
+function saved(key){
+try{
+return Number(localStorage.getItem(key))||0;
+}catch(e){
+return 0;
+}
+}
+
+function save(key,value){
+try{
+localStorage.setItem(key,String(value));
+}catch(e){}
+}
+
+function updateMenu(){
+$("gamesCount").textContent=saved("games");
+$("bestScore").textContent=saved("best");
+}
+
+function update(){
+$("points").textContent=score;
+$("remaining").textContent=Math.max(0,total-current);
+$("bar").style.width=(current/total*100)+"%";
+}
+
+function start(typeName){
+
+clearInterval(timer);
+
+type=typeName;
+score=0;
+errors=0;
+current=0;
+seconds=0;
+ended=false;
+startTime=Date.now();
+searchLevel=1;
+
+$("menu").style.display="none";
+$("stats").style.display="none";
+$("result").style.display="none";
+$("game").style.display="block";
+
+if(type==="stroop"){
+$("gameTitle").textContent="Тест Струпа";
+$("instruction").textContent="Выбери цвет текста, а не само слово.";
+total=20;
+nextStroop();
+}
+
+if(type==="schulte"){
+$("gameTitle").textContent="Таблица Шульте";
+$("instruction").textContent="Найди все числа от 1 до 25 по порядку.";
+total=25;
+createSchulte();
+}
+
+if(type==="search"){
+$("gameTitle").textContent="Визуальный поиск";
+total=0;
+nextSearch();
+}
+
+$("timer").textContent="0 с";
+$("points").textContent="0";
+
+timer=setInterval(()=>{
+if(ended)return;
+seconds++;
+$("timer").textContent=seconds+" с";
+},1000);
+
+update();
+}
+
+function nextStroop(){
+
+if(current>=total){
+finish();
+return;
+}
+
+current++;
+
+const correct=colors[Math.floor(Math.random()*4)];
+
+let word;
+do{
+word=colors[Math.floor(Math.random()*4)];
+}while(word.name===correct.name);
+
+const area=$("playArea");
+area.innerHTML="";
+
+const text=document.createElement("div");
+text.className="word";
+text.textContent=word.name;
+text.style.color=correct.value;
+
+area.appendChild(text);
+
+const answers=document.createElement("div");
+answers.className="answers";
+
+shuffle(colors).forEach(color=>{
+
+const button=document.createElement("button");
+button.className="answer";
+button.textContent=color.name;
+
+button.addEventListener("click",()=>{
+
+if(ended)return;
+
+if(color.name===correct.name){
+score+=10;
+}else{
+errors++;
+score=Math.max(0,score-5);
+}
+
+update();
+nextStroop();
+
+});
+
+answers.appendChild(button);
+
+});
+
+area.appendChild(answers);
+update();
+}
+
+function createSchulte(){
+
+const numbers=shuffle(
+Array.from({length:25},(_,i)=>i+1)
+);
+
+const area=$("playArea");
+area.innerHTML="";
+
+const grid=document.createElement("div");
+grid.className="schulte";
+
+numbers.forEach(number=>{
+
+const button=document.createElement("button");
+button.className="cell";
+button.textContent=number;
+
+button.addEventListener("click",()=>{
+
+if(ended||button.classList.contains("done"))return;
+
+if(number===current+1){
+
+button.classList.add("done");
+current++;
+15:33
+score+=4;
+
+update();
+
+if(current===25)finish();
+
+}else{
+
+errors++;
+button.classList.add("wrong");
+
+setTimeout(()=>{
+button.classList.remove("wrong");
+},250);
+
+}
+
+});
+
+grid.appendChild(button);
+
+});
+
+area.appendChild(grid);
+update();
+}
+
+function nextSearch(){
+
+searchTargets=5+searchLevel*2;
+searchFound=0;
+current=0;
+total=searchTargets;
+
+$("instruction").textContent=
+"Уровень "+searchLevel+". Найди все символы ★.";
+
+const items=[];
+
+for(let i=0;i<searchTargets;i++){
+items.push("★");
+}
+
+const other=["◆","●","▲","■","✦","○","◇"];
+
+while(items.length<30){
+items.push(other[Math.floor(Math.random()*other.length)]);
+}
+
+const area=$("playArea");
+area.innerHTML="";
+
+const grid=document.createElement("div");
+grid.className="search-grid";
+
+shuffle(items).forEach(symbol=>{
+
+const button=document.createElement("button");
+button.className="symbol";
+button.textContent=symbol;
+
+button.addEventListener("click",()=>{
+
+if(ended||button.classList.contains("found"))return;
+
+if(symbol==="★"){
+
+button.classList.add("found");
+searchFound++;
+current++;
+score+=10;
+
+update();
+
+if(searchFound===searchTargets){
+
+if(searchLevel===3){
+finish();
+}else{
+searchLevel++;
+nextSearch();
+}
+
+}
+
+}else{
+
+errors++;
+button.classList.add("wrong");
+
+setTimeout(()=>{
+button.classList.remove("wrong");
+},250);
+
+}
+
+});
+
+grid.appendChild(button);
+
+});
+
+area.appendChild(grid);
+update();
+}
+
+function finish(){
+
+if(ended)return;
+
+ended=true;
+clearInterval(timer);
+
+const elapsed=Math.floor((Date.now()-startTime)/1000);
+
+$("game").style.display="none";
+$("result").style.display="block";
+
+$("finalScore").textContent=score;
+
+$("resultText").textContent=
+"Время: "+elapsed+" секунд. Ошибок: "+errors+".";
+
+save("games",saved("games")+1);
+save("best",Math.max(score,saved("best")));
+
+updateMenu();
+}
+
+function home(){
+
+clearInterval(timer);
+ended=true;
+
+$("game").style.display="none";
+$("result").style.display="none";
+$("menu").style.display="grid";
+$("stats").style.display="flex";
+
+updateMenu();
+}
+
+function replay(){
+start(type);
+}
+
+document.querySelectorAll("[data-start]").forEach(button=>{
+button.addEventListener("click",()=>{
+start(button.dataset.start);
+});
+});
+
+$("backButton").addEventListener("click",home);
+$("homeButton").addEventListener("click",home);
+$("againButton").addEventListener("click",replay);
+
+updateMenu();
+
+</script>
+
+</body>
+</html>
